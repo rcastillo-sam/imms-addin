@@ -15,14 +15,6 @@
   main { padding:12px 14px; }
   .mail { background:var(--soft); border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:10px; }
   .mail small { color:var(--muted); display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; }
-  input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; margin-bottom:8px; }
-  input:focus { outline:2px solid var(--navy); outline-offset:-1px; }
-  ul { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:6px; max-height:52vh; overflow:auto; }
-  li { padding:8px 10px; border-bottom:1px solid var(--line); cursor:pointer; }
-  li:last-child { border-bottom:0; }
-  li:hover, li.sel { background:#e8eef6; }
-  li b { color:var(--navy); display:block; font-size:12px; }
-  .empty { color:var(--muted); padding:10px; cursor:default; }
   button { width:100%; margin-top:10px; padding:9px; border-radius:6px; border:1px solid var(--navy); background:var(--navy);
            color:#fff; font:600 13px "Segoe UI",sans-serif; cursor:pointer; }
   button:disabled { opacity:.45; cursor:default; }
@@ -30,6 +22,7 @@
   .msg { margin-top:10px; padding:8px 10px; border-radius:6px; font-size:12px; display:none; }
   .msg.ok { display:block; background:#e6f4ea; color:var(--ok); }
   .msg.err { display:block; background:#fdecea; color:var(--err); }
+  p { margin:0 0 4px; line-height:1.45; }
   .hint { color:var(--muted); font-size:11.5px; margin-top:10px; line-height:1.4; }
 </style>
 </head>
@@ -37,43 +30,34 @@
 <header><b>IMMS SAM</b><span id="sub">Matter management</span></header>
 <main>
   <div id="mailBox" class="mail" style="display:none"><small>This email</small><span id="mailSubj"></span></div>
-  <div id="listBox">
-    <input id="q" placeholder="Search by number or title…" autocomplete="off">
-    <ul id="list"><li class="empty">Loading matters…</li></ul>
-    <button id="go" disabled>Save to matter</button>
-    <button id="openM" class="sec" style="display:none">Open in IMMS</button>
-  </div>
-  <div id="boardBox" style="display:none">
-    <p>Open the IMMS SAM matter dashboard in a new window.</p>
-    <button id="openBoard">Open IMMS Dashboard</button>
-  </div>
+  <p id="lead"></p>
+  <button id="go">Open IMMS SAM</button>
   <div id="msg" class="msg"></div>
   <div id="hint" class="hint"></div>
 </main>
 <script>
 // ---- configuration --------------------------------------------------------
 var APP_URL = "https://apps.powerapps.com/play/e/default-e6093642-fb63-48bb-8683-d1d5da2a12ea/a/162292c9-6a5e-4336-871a-e4d7416d2f93?tenantId=e6093642-fb63-48bb-8683-d1d5da2a12ea";      // Power Apps web link of IMMS SAM
-var PREFIX  = "IMMS · ";                  // Outlook categories that represent matters
-var QUEUE   = "IMMS queue";               // extra category: tells IMMS the email is waiting to be filed
+var DIALOG_PAGE = "https://rcastillo-sam.github.io/imms-addin/open.html"; // same domain as this panel (required by Office)
 // ---------------------------------------------------------------------------
+// The add-in does not read or change the mailbox. For "Save to matter" it passes the identifier
+// and subject of the open email to the IMMS SAM app. The app files the email with the signed-in
+// user's own Microsoft 365 connection and permissions.
 var mode = (new URLSearchParams(location.search).get("mode") || "save");
-var matters = [], selected = null, hasQueue = false;
+var dlg = null, target = APP_URL;
 function $(id){ return document.getElementById(id); }
 function show(text, kind){ var m=$("msg"); m.className="msg "+kind; m.textContent=text; }
-var DIALOG_PAGE = "https://rcastillo-sam.github.io/imms-addin/open.html"; // same domain as this panel (required by Office)
-var dlg = null;
 function openInBrowser(u){
   try { if (Office.context.ui && Office.context.ui.openBrowserWindow) { Office.context.ui.openBrowserWindow(u); return; } } catch(e) {}
   window.open(u, "_blank");
 }
-// Opens IMMS in a centred window (about 60% wide, 85% high) instead of a full browser window.
+// Opens IMMS in a separate window (Microsoft sign-in pages cannot be shown inside an iframe dialog).
 function openUrl(u){
   var canDialog = false;
   try { canDialog = !!(Office.context.ui && Office.context.ui.displayDialogAsync &&
                       Office.context.requirements.isSetSupported("Mailbox", "1.4")); } catch(e) {}
   if (!canDialog) { openInBrowser(u); return; }
   try { if (dlg) { dlg.close(); dlg = null; } } catch(e) {}
-  // Separate window: Microsoft sign-in pages cannot be shown inside an iframe dialog.
   Office.context.ui.displayDialogAsync(DIALOG_PAGE + "?to=" + encodeURIComponent(u),
     { height: 80, width: 72, displayInIframe: false },
     function(r){
@@ -82,85 +66,40 @@ function openUrl(u){
       dlg.addEventHandler(Office.EventType.DialogEventReceived, function(){ dlg = null; });
     });
 }
-function appLink(id){ return APP_URL + (APP_URL.indexOf("?")>=0 ? "&" : "?") + "matter=" + encodeURIComponent(id); }
-
-function render(){
-  var q = $("q").value.trim().toLowerCase(), ul = $("list"); ul.innerHTML = "";
-  var rows = matters.filter(function(m){ return !q || (m.id+" "+m.title).toLowerCase().indexOf(q) >= 0; });
-  if (!rows.length) {
-    ul.innerHTML = '<li class="empty">' + (matters.length ? "No matter matches your search." :
-      "No matters available in Outlook yet. New matters appear here automatically about 15 minutes after they are created in IMMS.") + "</li>";
-    return;
-  }
-  rows.forEach(function(m){
-    var li = document.createElement("li");
-    li.innerHTML = "<b></b><span></span>";
-    li.firstChild.textContent = m.id; li.lastChild.textContent = m.title;
-    if (selected && selected.name === m.name) li.className = "sel";
-    li.onclick = function(){ selected = m; $("go").disabled = false; render();
-      if (mode !== "search") { $("openM").style.display = "block"; $("openM").textContent = "Open " + m.id + " in IMMS"; }
-      if (mode === "search") openUrl(appLink(m.id)); };
-    ul.appendChild(li);
-  });
-}
-
-function loadMatters(){
-  Office.context.mailbox.masterCategories.getAsync(function(r){
-    if (r.status !== Office.AsyncResultStatus.Succeeded) { show("Could not read IMMS matters: " + r.error.message, "err"); return; }
-    hasQueue = (r.value || []).some(function(c){ return c.displayName === QUEUE; });
-    matters = (r.value || []).filter(function(c){ return c.displayName.indexOf(PREFIX) === 0; }).map(function(c){
-      var rest = c.displayName.substring(PREFIX.length), p = rest.indexOf(" · ");
-      return { name:c.displayName, id: p>0 ? rest.substring(0,p) : rest, title: p>0 ? rest.substring(p+3) : "" };
-    }).sort(function(a,b){ return a.id < b.id ? 1 : -1; });
-    render();
-  });
-}
-
-// Creates the "IMMS queue" category the first time it is needed.
-function ensureQueue(done){
-  if (hasQueue) { done(); return; }
-  Office.context.mailbox.masterCategories.addAsync([{ displayName: QUEUE, color: Office.MailboxEnums.CategoryColor.Preset7 }], function(){
-    hasQueue = true; done();   // if it already existed, adding the email category still works
-  });
-}
-
-function save(){
-  if (!selected) return;
-  var item = Office.context.mailbox.item;
-  $("go").disabled = true;
-  item.categories.getAsync(function(g){
-    var already = (g.value || []).some(function(c){ return c.displayName === selected.name; });
-    if (already) { show("This email is already queued for " + selected.id + ".", "ok"); return; }
-    ensureQueue(function(){
-      item.categories.addAsync([selected.name, QUEUE], function(r){
-        if (r.status === Office.AsyncResultStatus.Succeeded)
-          show("Queued for " + selected.id + ". IMMS will file the email and its attachments in the matter within a few minutes. The email stays in your Inbox.", "ok");
-        else { show("Could not mark the email: " + r.error.message, "err"); $("go").disabled = false; }
-      });
-    });
-  });
+// Identifier of the open email in the format used by Microsoft Graph and the Outlook connector.
+function messageId(){
+  var mb = Office.context.mailbox, id = mb.item.itemId;
+  try {
+    if (mb.diagnostics.hostName !== "OutlookWebApp" && mb.convertToRestId)
+      id = mb.convertToRestId(id, Office.MailboxEnums.RestVersion.v2_0);
+  } catch(e) {}
+  return id;
 }
 
 Office.onReady(function(){
-  if (mode === "board") {
-    $("sub").textContent = "Matter dashboard"; $("listBox").style.display = "none"; $("boardBox").style.display = "block";
-    $("openBoard").onclick = function(){ openUrl(APP_URL); };
-    openUrl(APP_URL);
-    return;
-  }
-  if (mode === "search") {
-    $("sub").textContent = "Search matters"; $("go").style.display = "none";
-    $("hint").textContent = "Click a matter to open its record in IMMS. Only open matters are listed; closed matters are in the IMMS Dashboard.";
-  } else {
+  if (mode === "save") {
     $("sub").textContent = "Save to matter";
     var it = Office.context.mailbox.item;
-    if (it && it.subject !== undefined) { $("mailBox").style.display = "block"; $("mailSubj").textContent = it.subject || "(no subject)"; }
-    $("hint").textContent = "The email and its attachments are filed in the matter file in SharePoint. The email stays in your Inbox and gets the category \"Filed <matter number>\". Only open matters are listed.";
+    if (!it || !it.itemId) {
+      $("go").disabled = true;
+      show("Open a received or sent email first. Drafts cannot be filed.", "err");
+      return;
+    }
+    var subj = (it.subject || "(no subject)");
+    $("mailBox").style.display = "block"; $("mailSubj").textContent = subj;
+    target = APP_URL + "&msg=" + encodeURIComponent(messageId()) + "&subj=" + encodeURIComponent(subj.substring(0, 120));
+    $("lead").textContent = "IMMS SAM opens in a separate window. Find the matter, open it and select \u201cFile this Outlook email here\u201d.";
+    $("go").textContent = "Choose the matter in IMMS SAM";
+    $("hint").textContent = "The email and its attachments are filed in the matter file in SharePoint, with your own account. The email stays in your mailbox.";
+  } else {
+    $("sub").textContent = (mode === "search") ? "Search matters" : "Matter dashboard";
+    $("lead").textContent = (mode === "search")
+      ? "Search for a matter by number, title or country in the IMMS SAM dashboard."
+      : "Open the IMMS SAM matter dashboard in a separate window.";
+    $("go").textContent = "Open IMMS SAM";
   }
-  $("q").oninput = render;
-  $("go").onclick = save;
-  $("openM").onclick = function(){ if (selected) openUrl(appLink(selected.id)); };
-  loadMatters();
+  $("go").onclick = function(){ openUrl(target); };
+  openUrl(target);
 });
 </script>
 </body>

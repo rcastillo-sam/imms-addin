@@ -5,7 +5,7 @@
            xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
            xsi:type="MailApp">
   <Id>6c119159-43f0-45d6-bc57-048e15927518</Id>
-  <Version>1.0.0.1</Version>
+  <Version>1.0.0.2</Version>
   <ProviderName>ICAO SAM</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="IMMS SAM"/>
@@ -33,7 +33,7 @@
       </DesktopSettings>
     </Form>
   </FormSettings>
-  <Permissions>ReadWriteMailbox</Permissions>
+  <Permissions>ReadItem</Permissions>
   <Rule xsi:type="RuleCollection" Mode="Or">
     <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read"/>
   </Rule>
@@ -128,7 +128,7 @@
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="saveTip" DefaultValue="File this email (and its attachments) into an IMMS SAM matter."/>
-        <bt:String id="searchTip" DefaultValue="Find a matter by number or title and open its record."/>
+        <bt:String id="searchTip" DefaultValue="Search for a matter in the IMMS SAM dashboard."/>
         <bt:String id="boardTip" DefaultValue="Open the IMMS SAM matter dashboard."/>
       </bt:LongStrings>
     </Resources>
