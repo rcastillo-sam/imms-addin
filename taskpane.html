@@ -70,7 +70,8 @@ function openUrl(u){
 function messageId(){
   var mb = Office.context.mailbox, id = mb.item.itemId;
   try {
-    if (mb.diagnostics.hostName !== "OutlookWebApp" && mb.convertToRestId)
+    var host = mb.diagnostics.hostName;   // Outlook mobile already returns the REST format
+    if (host !== "OutlookIOS" && host !== "OutlookAndroid" && mb.convertToRestId)
       id = mb.convertToRestId(id, Office.MailboxEnums.RestVersion.v2_0);
   } catch(e) {}
   return id;
