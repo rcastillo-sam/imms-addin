@@ -58,7 +58,7 @@ function openUrl(u){
                       Office.context.requirements.isSetSupported("Mailbox", "1.4")); } catch(e) {}
   if (!canDialog) { openInBrowser(u); return; }
   try { if (dlg) { dlg.close(); dlg = null; } } catch(e) {}
-  Office.context.ui.displayDialogAsync(DIALOG_PAGE + "?to=" + encodeURIComponent(u),
+  Office.context.ui.displayDialogAsync(DIALOG_PAGE + "#to=" + encodeURIComponent(u),
     { height: 80, width: 72, displayInIframe: false },
     function(r){
       if (r.status !== Office.AsyncResultStatus.Succeeded) { openInBrowser(u); return; }

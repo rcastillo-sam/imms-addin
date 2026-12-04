@@ -12,7 +12,7 @@ p{font-size:14px;color:#5b6577}</style>
 <script>
 // Only the IMMS SAM app may be opened from here (prevents use as an open redirect).
 var ALLOWED = "https://apps.powerapps.com/play/e/default-e6093642-fb63-48bb-8683-d1d5da2a12ea/a/162292c9-6a5e-4336-871a-e4d7416d2f93";
-var to = new URLSearchParams(location.search).get("to") || "";
+var to = (new URLSearchParams(location.hash.replace(/^#/, "")).get("to") || new URLSearchParams(location.search).get("to") || "").split(/[?&]_host_Info=/)[0]; // read from the fragment, which is not sent to the web server
 if (to.indexOf(ALLOWED) === 0) { location.replace(to); }
 else { document.getElementById("m").textContent = "This link cannot be opened."; }
 </script>
