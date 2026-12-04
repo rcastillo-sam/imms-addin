@@ -40,9 +40,9 @@
 var APP_URL = "https://apps.powerapps.com/play/e/default-e6093642-fb63-48bb-8683-d1d5da2a12ea/a/162292c9-6a5e-4336-871a-e4d7416d2f93?tenantId=e6093642-fb63-48bb-8683-d1d5da2a12ea";      // Power Apps web link of IMMS SAM
 var DIALOG_PAGE = "https://rcastillo-sam.github.io/imms-addin/open.html"; // same domain as this panel (required by Office)
 // ---------------------------------------------------------------------------
-// The add-in does not read or change the mailbox. For "Save to matter" it passes the identifier
-// and subject of the open email to the IMMS SAM app. The app files the email with the signed-in
-// user's own Microsoft 365 connection and permissions.
+// The add-in changes nothing in the mailbox. For "Save to matter" it reads the identifier and the
+// subject of the open email and passes them to the IMMS SAM app. The app files the email with the
+// signed-in user's own Microsoft 365 connection and permissions.
 var mode = (new URLSearchParams(location.search).get("mode") || "save");
 var dlg = null, target = APP_URL;
 function $(id){ return document.getElementById(id); }
