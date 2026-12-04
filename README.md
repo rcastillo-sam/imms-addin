@@ -1,42 +1,54 @@
-# IMMS SAM — Outlook add-in
+# IMMS SAM: Outlook add-in
 
-Outlook buttons for **IMMS SAM**, the matter and document management system of the ICAO South American (SAM) Regional Office, built on Microsoft 365 (Power Apps, SharePoint and Power Automate).
+Outlook buttons for **IMMS SAM**, the matter and document management system of the ICAO South American (SAM) Regional Office. IMMS SAM runs on Microsoft 365 (Power Apps, SharePoint and Power Automate).
 
 The add-in adds an **IMMS SAM** group to the Outlook ribbon with three buttons.
 
 | Button | What it does |
 |---|---|
-| **Save to matter** | Files the open email (and its attachments) into a matter. The user picks the matter from the list and IMMS files it within a few minutes. |
-| **Search matters** | Lists the open matters, newest first, with a search box by number or title. Clicking a matter opens its record in the IMMS app. |
-| **IMMS Dashboard** | Opens the IMMS SAM matter dashboard in a separate window. |
+| **Save to matter** | Opens the IMMS SAM app in a separate window, with the open email ready to file. |
+| **Search matters** | Opens the IMMS SAM dashboard, where matters can be searched by number, title or country. |
+| **IMMS Dashboard** | Opens the IMMS SAM dashboard. |
 
-## How it works
+## How Save to matter works
 
-1. **Matters come from SharePoint.** Each matter is a folder in the `SAMMatters2026` library, with two subfolders: `Correspondence` (emails, saved as `.eml`) and `Documents` (attachments and uploaded files).
-2. **Each open matter has an Outlook category** `IMMS · <Matter ID> · <title>`. The flow *IMMS - File tagged emails* (every 5 minutes) creates the category for every open or on-hold matter and removes it when the matter is closed. Closed matters stay in SharePoint and in the IMMS app.
-3. **Search matters and Save to matter read those categories**, so a new matter appears in the add-in a few minutes after it is created, whoever creates it.
-4. **Save to matter tags the email** with the matter's category and with `IMMS queue`. *IMMS - File tagged emails* finds all queued emails with one search and files each one directly in SharePoint: the email in `Correspondence` and its attachments in `Documents`. **The email stays in the Inbox**; its IMMS categories are replaced by `Filed <Matter ID>`. No Outlook folders are created.
-5. **No duplicates.** Every filed email is recorded in the `IMMS_FiledEmails` list and is not filed again.
+1. The user opens an email in Outlook and selects **Save to matter**.
+2. The add-in takes the identifier and the subject of the open email and opens the IMMS SAM app with them, as parameters of the app's web address. It does nothing else.
+3. The user finds the matter in the app, opens it and selects **File this Outlook email here**.
+4. The app runs the flow *IMMS - File emails* with the user's own Outlook and SharePoint connections. The email is saved as an `.eml` file in the matter's `Correspondence` folder and its attachments in `Documents`.
+5. If the email is already in the matter, the app says so and saves nothing.
 
-The add-in itself stores no data and no credentials. Every action runs with the signed-in user's own Microsoft 365 account and permissions, so confidential matters stay restricted to the Directorate and the matter team.
+## What the add-in accesses
+
+- **Permission requested:** `ReadItem`, the read item level.
+- **Data read:** the identifier and the subject of the email that is open when the user selects the button.
+- **Mailbox changes:** none. The add-in does not create, change, move, send or delete anything.
+- **Network requests:** none, apart from loading the Office.js library from Microsoft.
+- **Microsoft Graph and Entra ID:** not used. No app registration is needed.
+- **Storage:** the add-in stores no data and no credentials.
+
+Filing is done by the IMMS SAM app, inside Microsoft 365, with the signed-in user's own account and permissions. Confidential matters stay restricted to the Directorate and the matter team.
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `manifest.xml` | Add-in definition: buttons, labels, icons and the pages they open. |
-| `taskpane.html` | The side panel: matter list, search, *Save to matter* and *Open in IMMS*. |
-| `open.html` | Opens the IMMS app in a separate window. It only opens the IMMS SAM app address. |
-| `*.png` | Button and add-in icons. |
+| File | Lines | Purpose |
+|---|---|---|
+| `manifest.xml` | 136 | Add-in definition: permission, buttons, labels, icons and the pages they open. |
+| `taskpane.html` | 107 | The side panel. Reads the identifier and subject of the open email and opens the IMMS SAM app. |
+| `open.html` | 20 | Opens the IMMS SAM app in a separate window. It only accepts the IMMS SAM app address. |
+| `*.png` | | Button and add-in icons. |
 
-The files are published with GitHub Pages at `https://rcastillo-sam.github.io/imms-addin/`.
+The Outlook functions used are `item.itemId`, `item.subject`, `mailbox.convertToRestId` and `ui.displayDialogAsync`.
 
-## Current status (pilot)
+The files are served with GitHub Pages at `https://rcastillo-sam.github.io/imms-addin/`. This location is used for testing. The files can be moved to a hosting location chosen by ICAO ICT.
 
-- During the pilot, the Outlook buttons are used **only by the IMMS administrator**.
-- Pilot users do everything **from the IMMS app** (in Microsoft Teams or the browser): *Add emails*, *Add documents*, *Update status*, *Team* and *Close matter*. This keeps one single way of working and avoids emails that look filed but are not.
-- Rolling the buttons out to all users will require a service account from ICAO HQ, so that filing does not depend on one person's mailbox.
+## Current status
+
+- Version 1.0.0.2.
+- Tested on 30 November 2026 in Outlook on the web and in classic Outlook for Windows.
+- Installed only on the mailbox of the IMMS SAM administrator, for testing.
+- Under review by ICAO ICT. It is not deployed to other users.
 
 ## Contact
 
-IMMS SAM administrator: Roman Castillo Arce (ICT focal point, ICAO SAM Regional Office).
+IMMS SAM administrator: Roman Castillo Arce, ICT focal point, ICAO SAM Regional Office.
